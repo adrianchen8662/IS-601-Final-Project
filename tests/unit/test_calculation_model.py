@@ -130,4 +130,4 @@ def test_factory_division():
 
 def test_factory_invalid_type_raises():
     with pytest.raises(ValueError, match="Unsupported"):
-        Calculation.create("modulus", _uid(), [10, 3])
+        Calculation.create("invalid_type", _uid(), [10, 3])
