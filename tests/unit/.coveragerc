@@ -1,0 +1,15 @@
+[run]
+data_file = /tmp/.coverage
+source =
+    app/schemas
+    app/operations
+    app/auth/jwt.py
+    app/core
+    app/models
+
+[report]
+omit =
+    app/main.py
+    app/auth/dependencies.py
+    */tests/*
+    */__pycache__/*
