@@ -84,7 +84,7 @@ def test_create_calculation_invalid_type_returns_422(api_client: TestClient):
     token = _register_and_get_token(api_client)
     response = api_client.post(
         "/calculations",
-        json={"type": "modulus", "inputs": [10, 3]},
+        json={"type": "logarithm", "inputs": [10, 3]},
         headers=_auth_headers(token),
     )
     assert response.status_code == 422
@@ -398,3 +398,187 @@ def test_create_calculation_value_error_returns_400(api_client: TestClient):
 
     assert response.status_code == 400
     assert "forced calculation error" in response.json()["detail"]
+
+
+# ---------------------------------------------------------------------------
+# Exponentiation tests
+# ---------------------------------------------------------------------------
+
+def test_create_exponentiation(api_client: TestClient):
+    """2^10 = 1024."""
+    token = _register_and_get_token(api_client)
+    response = api_client.post(
+        "/calculations",
+        json={"type": "exponentiation", "inputs": [2, 10]},
+        headers=_auth_headers(token),
+    )
+    assert response.status_code == 201
+    data = response.json()
+    assert data["type"] == "exponentiation"
+    assert data["result"] == 1024.0
+    assert "id" in data
+    assert "user_id" in data
+
+
+def test_create_exponentiation_chained(api_client: TestClient):
+    """(3^2)^2 = 81 — left-to-right chaining with three inputs."""
+    token = _register_and_get_token(api_client)
+    response = api_client.post(
+        "/calculations",
+        json={"type": "exponentiation", "inputs": [3, 2, 2]},
+        headers=_auth_headers(token),
+    )
+    assert response.status_code == 201
+    assert response.json()["result"] == 81.0
+
+
+def test_create_exponentiation_fractional_exponent(api_client: TestClient):
+    """4^0.5 = 2.0 (square root)."""
+    token = _register_and_get_token(api_client)
+    response = api_client.post(
+        "/calculations",
+        json={"type": "exponentiation", "inputs": [4, 0.5]},
+        headers=_auth_headers(token),
+    )
+    assert response.status_code == 201
+    assert response.json()["result"] == pytest.approx(2.0)
+
+
+def test_create_exponentiation_zero_exponent(api_client: TestClient):
+    """Any base^0 = 1.0."""
+    token = _register_and_get_token(api_client)
+    response = api_client.post(
+        "/calculations",
+        json={"type": "exponentiation", "inputs": [99, 0]},
+        headers=_auth_headers(token),
+    )
+    assert response.status_code == 201
+    assert response.json()["result"] == 1.0
+
+
+def test_create_exponentiation_negative_base_fractional_exponent_returns_400(api_client: TestClient):
+    """Negative base with fractional exponent is complex — should return 400."""
+    token = _register_and_get_token(api_client)
+    response = api_client.post(
+        "/calculations",
+        json={"type": "exponentiation", "inputs": [-2, 0.5]},
+        headers=_auth_headers(token),
+    )
+    assert response.status_code == 400
+
+
+def test_create_exponentiation_too_few_inputs_returns_422(api_client: TestClient):
+    """Single input is invalid — schema rejects it."""
+    token = _register_and_get_token(api_client)
+    response = api_client.post(
+        "/calculations",
+        json={"type": "exponentiation", "inputs": [5]},
+        headers=_auth_headers(token),
+    )
+    assert response.status_code == 422
+
+
+def test_update_exponentiation_recalculates(api_client: TestClient):
+    """Updating inputs of an exponentiation recalculates the result."""
+    token = _register_and_get_token(api_client)
+    create_resp = api_client.post(
+        "/calculations",
+        json={"type": "exponentiation", "inputs": [2, 3]},
+        headers=_auth_headers(token),
+    )
+    assert create_resp.json()["result"] == 8.0
+    calc_id = create_resp.json()["id"]
+
+    update_resp = api_client.put(
+        f"/calculations/{calc_id}",
+        json={"inputs": [3, 3]},
+        headers=_auth_headers(token),
+    )
+    assert update_resp.status_code == 200
+    assert update_resp.json()["result"] == 27.0
+
+
+# ---------------------------------------------------------------------------
+# Modulus tests
+# ---------------------------------------------------------------------------
+
+def test_create_modulus(api_client: TestClient):
+    """10 % 3 = 1."""
+    token = _register_and_get_token(api_client)
+    response = api_client.post(
+        "/calculations",
+        json={"type": "modulus", "inputs": [10, 3]},
+        headers=_auth_headers(token),
+    )
+    assert response.status_code == 201
+    data = response.json()
+    assert data["type"] == "modulus"
+    assert data["result"] == 1.0
+    assert "id" in data
+
+
+def test_create_modulus_chained(api_client: TestClient):
+    """(17 % 5) % 3 = 2 % 3 = 2."""
+    token = _register_and_get_token(api_client)
+    response = api_client.post(
+        "/calculations",
+        json={"type": "modulus", "inputs": [17, 5, 3]},
+        headers=_auth_headers(token),
+    )
+    assert response.status_code == 201
+    assert response.json()["result"] == 2.0
+
+
+def test_create_modulus_exact_division(api_client: TestClient):
+    """9 % 3 = 0."""
+    token = _register_and_get_token(api_client)
+    response = api_client.post(
+        "/calculations",
+        json={"type": "modulus", "inputs": [9, 3]},
+        headers=_auth_headers(token),
+    )
+    assert response.status_code == 201
+    assert response.json()["result"] == 0.0
+
+
+def test_create_modulus_by_zero_returns_400(api_client: TestClient):
+    """Modulus by zero returns 400."""
+    token = _register_and_get_token(api_client)
+    response = api_client.post(
+        "/calculations",
+        json={"type": "modulus", "inputs": [10, 0]},
+        headers=_auth_headers(token),
+    )
+    assert response.status_code == 400
+    assert "zero" in response.json()["detail"].lower()
+
+
+def test_create_modulus_too_few_inputs_returns_422(api_client: TestClient):
+    """Single input is rejected by the schema."""
+    token = _register_and_get_token(api_client)
+    response = api_client.post(
+        "/calculations",
+        json={"type": "modulus", "inputs": [5]},
+        headers=_auth_headers(token),
+    )
+    assert response.status_code == 422
+
+
+def test_update_modulus_recalculates(api_client: TestClient):
+    """Updating modulus inputs recalculates correctly."""
+    token = _register_and_get_token(api_client)
+    create_resp = api_client.post(
+        "/calculations",
+        json={"type": "modulus", "inputs": [10, 3]},
+        headers=_auth_headers(token),
+    )
+    assert create_resp.json()["result"] == 1.0
+    calc_id = create_resp.json()["id"]
+
+    update_resp = api_client.put(
+        f"/calculations/{calc_id}",
+        json={"inputs": [20, 7]},
+        headers=_auth_headers(token),
+    )
+    assert update_resp.status_code == 200
+    assert update_resp.json()["result"] == pytest.approx(6.0)

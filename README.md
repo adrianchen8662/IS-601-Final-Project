@@ -6,9 +6,19 @@ To run:
 docker compose up -d  
 
 To run tests:
+```bash
 pytest tests/unit -v  
 pytest tests/integration -v  
 pytest tests/e2e -v  
+```
+
+## Features
+
+Supports six calculation types: **addition**, **subtraction**, **multiplication**, **division**, **exponentiation**, and **modulus**.
+
+Exponentiation chains inputs left-to-right (e.g. inputs `[2, 3, 2]` computes `(2^3)^2 = 64`). Negative bases with fractional exponents are rejected with a 400 error because they produce complex numbers.
+
+Modulus chains inputs left-to-right (e.g. inputs `[17, 5, 3]` computes `(17 % 5) % 3 = 2`). Modulus by zero is rejected with a 400 error.
 
 # 📦 Project Setup
 

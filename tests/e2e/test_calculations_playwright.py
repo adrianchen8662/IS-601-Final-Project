@@ -481,3 +481,200 @@ def test_user_only_sees_own_calculations(page: Page, fastapi_server: str):
     table_text = page.inner_text("#calculationsTable")
     # User B should NOT see user A's result
     assert "333" not in table_text
+
+
+# ===========================================================================
+# EXPONENTIATION TESTS
+# ===========================================================================
+
+
+@pytest.mark.e2e
+def test_add_exponentiation_via_form(page: Page, fastapi_server: str):
+    """Add/Exponentiation: submitting 2^10 via the form shows result 1024."""
+    base = _base(fastapi_server)
+    user = _unique_user()
+    token = _register_and_get_token(base, user)
+
+    _goto_dashboard(page, base, token, user["username"])
+
+    page.select_option("#calcType", "exponentiation")
+    page.fill("#calcInputs", "2, 10")
+    page.click("#calculationForm button[type='submit']")
+
+    page.wait_for_selector("#successAlert:not(.hidden)", timeout=5000)
+    assert "1024" in page.inner_text("#successMessage")
+
+    page.wait_for_selector("#calculationsTable tr", timeout=5000)
+    table_text = page.inner_text("#calculationsTable")
+    assert "exponentiation" in table_text.lower()
+    assert "1024" in table_text
+
+
+@pytest.mark.e2e
+def test_exponentiation_appears_in_browse_table(page: Page, fastapi_server: str):
+    """Browse: exponentiation calculations created via API appear with the correct result."""
+    base = _base(fastapi_server)
+    user = _unique_user()
+    token = _register_and_get_token(base, user)
+
+    _create_calculation_via_api(base, token, "exponentiation", [3, 4])  # 3^4 = 81
+
+    _goto_dashboard(page, base, token, user["username"])
+
+    table_text = page.inner_text("#calculationsTable")
+    assert "exponentiation" in table_text.lower()
+    assert "81" in table_text
+
+
+@pytest.mark.e2e
+def test_all_five_operation_types_display(page: Page, fastapi_server: str):
+    """Browse: all five operation types (including exponentiation) render in the table."""
+    base = _base(fastapi_server)
+    user = _unique_user()
+    token = _register_and_get_token(base, user)
+
+    _create_calculation_via_api(base, token, "addition", [1, 2])
+    _create_calculation_via_api(base, token, "subtraction", [10, 3])
+    _create_calculation_via_api(base, token, "multiplication", [4, 5])
+    _create_calculation_via_api(base, token, "division", [20, 4])
+    _create_calculation_via_api(base, token, "exponentiation", [2, 8])  # 256
+
+    _goto_dashboard(page, base, token, user["username"])
+
+    table_text = page.inner_text("#calculationsTable").lower()
+    for op in ("addition", "subtraction", "multiplication", "division", "exponentiation"):
+        assert op in table_text, f"Operation '{op}' not found in table"
+
+
+@pytest.mark.e2e
+def test_exponentiation_view_page_shows_details(page: Page, fastapi_server: str):
+    """Read: the View page for an exponentiation calculation shows accurate details."""
+    base = _base(fastapi_server)
+    user = _unique_user()
+    token = _register_and_get_token(base, user)
+
+    calc = _create_calculation_via_api(base, token, "exponentiation", [5, 3])  # 5^3 = 125
+
+    _goto_dashboard(page, base, token, user["username"])
+
+    page.wait_for_selector("a[href*='/dashboard/view/']", timeout=5000)
+    page.locator("a[href*='/dashboard/view/']").first.click()
+
+    page.wait_for_url("**/dashboard/view/**", timeout=5000)
+    page.wait_for_selector("#calculationCard:not(.hidden)", timeout=5000)
+
+    details_text = page.inner_text("#calcDetails")
+    assert "exponentiation" in details_text.lower()
+    assert "125" in details_text
+    assert calc["id"] in details_text
+
+
+@pytest.mark.e2e
+def test_exponentiation_edit_recalculates(page: Page, fastapi_server: str):
+    """Edit: changing inputs on an exponentiation updates the result correctly."""
+    base = _base(fastapi_server)
+    user = _unique_user()
+    token = _register_and_get_token(base, user)
+
+    _create_calculation_via_api(base, token, "exponentiation", [2, 3])  # 8
+
+    _goto_dashboard(page, base, token, user["username"])
+
+    page.wait_for_selector("a[href*='/dashboard/edit/']", timeout=5000)
+    page.locator("a[href*='/dashboard/edit/']").first.click()
+
+    page.wait_for_url("**/dashboard/edit/**", timeout=5000)
+    page.wait_for_selector("#editCard:not(.hidden)", timeout=5000)
+
+    # Change to 2^8 = 256
+    page.fill("#calcInputs", "2, 8")
+    page.click("#editCalculationForm button[type='submit']")
+
+    page.wait_for_url("**/dashboard/view/**", timeout=8000)
+    page.wait_for_selector("#calculationCard:not(.hidden)", timeout=5000)
+    assert "256" in page.inner_text("#calcDetails")
+
+
+# ===========================================================================
+# MODULUS TESTS
+# ===========================================================================
+
+
+@pytest.mark.e2e
+def test_add_modulus_via_form(page: Page, fastapi_server: str):
+    """Add/Modulus: submitting 10 % 3 via the form shows result 1."""
+    base = _base(fastapi_server)
+    user = _unique_user()
+    token = _register_and_get_token(base, user)
+
+    _goto_dashboard(page, base, token, user["username"])
+
+    page.select_option("#calcType", "modulus")
+    page.fill("#calcInputs", "10, 3")
+    page.click("#calculationForm button[type='submit']")
+
+    page.wait_for_selector("#successAlert:not(.hidden)", timeout=5000)
+    assert "1" in page.inner_text("#successMessage")
+
+    page.wait_for_selector("#calculationsTable tr", timeout=5000)
+    table_text = page.inner_text("#calculationsTable")
+    assert "modulus" in table_text.lower()
+
+
+@pytest.mark.e2e
+def test_modulus_appears_in_browse_table(page: Page, fastapi_server: str):
+    """Browse: modulus calculations created via API appear with the correct result."""
+    base = _base(fastapi_server)
+    user = _unique_user()
+    token = _register_and_get_token(base, user)
+
+    _create_calculation_via_api(base, token, "modulus", [17, 5])  # 17 % 5 = 2
+
+    _goto_dashboard(page, base, token, user["username"])
+
+    table_text = page.inner_text("#calculationsTable")
+    assert "modulus" in table_text.lower()
+    assert "2" in table_text
+
+
+@pytest.mark.e2e
+def test_all_six_operation_types_display(page: Page, fastapi_server: str):
+    """Browse: all six operation types (including modulus) render in the table."""
+    base = _base(fastapi_server)
+    user = _unique_user()
+    token = _register_and_get_token(base, user)
+
+    _create_calculation_via_api(base, token, "addition", [1, 2])
+    _create_calculation_via_api(base, token, "subtraction", [10, 3])
+    _create_calculation_via_api(base, token, "multiplication", [4, 5])
+    _create_calculation_via_api(base, token, "division", [20, 4])
+    _create_calculation_via_api(base, token, "exponentiation", [2, 8])
+    _create_calculation_via_api(base, token, "modulus", [13, 5])  # 3
+
+    _goto_dashboard(page, base, token, user["username"])
+
+    table_text = page.inner_text("#calculationsTable").lower()
+    for op in ("addition", "subtraction", "multiplication", "division", "exponentiation", "modulus"):
+        assert op in table_text, f"Operation '{op}' not found in table"
+
+
+@pytest.mark.e2e
+def test_modulus_view_page_shows_details(page: Page, fastapi_server: str):
+    """Read: the View page for a modulus calculation shows accurate details."""
+    base = _base(fastapi_server)
+    user = _unique_user()
+    token = _register_and_get_token(base, user)
+
+    calc = _create_calculation_via_api(base, token, "modulus", [10, 3])  # 10 % 3 = 1
+
+    _goto_dashboard(page, base, token, user["username"])
+
+    page.wait_for_selector("a[href*='/dashboard/view/']", timeout=5000)
+    page.locator("a[href*='/dashboard/view/']").first.click()
+
+    page.wait_for_url("**/dashboard/view/**", timeout=5000)
+    page.wait_for_selector("#calculationCard:not(.hidden)", timeout=5000)
+
+    details_text = page.inner_text("#calcDetails")
+    assert "modulus" in details_text.lower()
+    assert calc["id"] in details_text

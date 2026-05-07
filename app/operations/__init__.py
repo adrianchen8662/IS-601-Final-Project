@@ -114,7 +114,69 @@ def divide(a: Number, b: Number) -> float:
     if b == 0:
         # Raise a ValueError with a descriptive message
         raise ValueError("Cannot divide by zero!")
-    
+
     # Perform division of a by b and return the result as a float
     result = a / b
     return result
+
+def power(base: Number, exponent: Number) -> float:
+    """
+    Raise the base to the given exponent and return the result.
+
+    Parameters:
+    - base (int or float): The base number.
+    - exponent (int or float): The exponent to raise the base to.
+
+    Returns:
+    - float: The result of base raised to the power of exponent.
+
+    Raises:
+    - ValueError: If the result would be a complex number (negative base with
+      a fractional exponent).
+
+    Example:
+    >>> power(2, 3)
+    8.0
+    >>> power(4, 0.5)
+    2.0
+    >>> power(-2, 3)
+    -8.0
+    """
+    raw = base ** exponent
+    if isinstance(raw, complex):
+        raise ValueError(
+            f"Cannot compute {base} ** {exponent}: result is a complex number"
+        )
+    try:
+        result = float(raw)
+    except (ValueError, TypeError, ZeroDivisionError) as exc:
+        raise ValueError(f"Cannot compute {base} ** {exponent}: {exc}") from exc
+    return result
+
+def modulus(a: Number, b: Number) -> float:
+    """
+    Return the remainder when a is divided by b.
+
+    Parameters:
+    - a (int or float): The dividend.
+    - b (int or float): The divisor.
+
+    Returns:
+    - float: The remainder of a divided by b.
+
+    Raises:
+    - ValueError: If b is zero, as modulus by zero is undefined.
+
+    Example:
+    >>> modulus(10, 3)
+    1.0
+    >>> modulus(7, 2)
+    1.0
+    >>> modulus(10, 0)
+    Traceback (most recent call last):
+        ...
+    ValueError: Cannot compute modulus by zero!
+    """
+    if b == 0:
+        raise ValueError("Cannot compute modulus by zero!")
+    return float(a % b)

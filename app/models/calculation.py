@@ -84,6 +84,8 @@ class AbstractCalculation:
             'subtraction': Subtraction,
             'multiplication': Multiplication,
             'division': Division,
+            'exponentiation': Exponentiation,
+            'modulus': Modulus,
         }
         calculation_class = calculation_classes.get(calculation_type.lower())
         if not calculation_class:
@@ -158,4 +160,42 @@ class Division(Calculation):
             if value == 0:
                 raise ValueError("Cannot divide by zero.")
             result /= value
+        return result
+
+class Modulus(Calculation):
+    """Modulus calculation — applies remainder left-to-right across inputs."""
+    __mapper_args__ = {"polymorphic_identity": "modulus"}
+
+    def get_result(self) -> float:
+        if not isinstance(self.inputs, list):
+            raise ValueError("Inputs must be a list of numbers.")
+        if len(self.inputs) < 2:
+            raise ValueError("Inputs must be a list with at least two numbers.")
+        result = self.inputs[0]
+        for divisor in self.inputs[1:]:
+            if divisor == 0:
+                raise ValueError("Cannot compute modulus by zero.")
+            result = result % divisor
+        return float(result)
+
+class Exponentiation(Calculation):
+    """Exponentiation calculation — raises each successive value as an exponent left to right."""
+    __mapper_args__ = {"polymorphic_identity": "exponentiation"}
+
+    def get_result(self) -> float:
+        if not isinstance(self.inputs, list):
+            raise ValueError("Inputs must be a list of numbers.")
+        if len(self.inputs) < 2:
+            raise ValueError("Inputs must be a list with at least two numbers.")
+        result = self.inputs[0]
+        for exp in self.inputs[1:]:
+            raw = result ** exp
+            if isinstance(raw, complex):
+                raise ValueError(
+                    f"Cannot compute exponentiation: result is a complex number"
+                )
+            try:
+                result = float(raw)
+            except (ValueError, TypeError, ZeroDivisionError) as exc:
+                raise ValueError(f"Cannot compute exponentiation: {exc}") from exc
         return result

@@ -39,7 +39,7 @@ pytest-cover==3.0.0
 pytest-coverage==0.0
 python-dotenv==1.0.1
 python-jose==3.5.0
-python-multipart==0.0.22
+python-multipart==0.0.27
 requests==2.32.3
 rsa==4.9
 six==1.17.0
